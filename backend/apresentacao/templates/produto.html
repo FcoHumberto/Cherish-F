@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}{{ p.nome }}{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p>
+<article class="produto">
+  <div class="galeria">
+    <img id="foto-principal" src="{{ imagem_url(p, 0) }}" alt="{{ p.nome }}">
+    <div class="miniaturas">{% for n in range(3) %}<button type="button" class="mini" data-src="{{ imagem_url(p, n) }}" aria-label="Foto {{ n+1 }}"><img src="{{ imagem_url(p, n) }}" alt=""></button>{% endfor %}</div>
+  </div>
+  <div class="produto-info">
+    <h1>{{ p.nome }}</h1>
+    <p class="loja">Vendido por <strong>{{ p.loja }}</strong> · {{ p.categoria }}</p>
+    <p class="nota">{% if p.total_avaliacoes %}<span class="estrelas" aria-label="Nota {{ p.nota_media }} de 5">{{ p.nota_media|estrelas }}</span> {{ p.nota_media }} ({{ p.total_avaliacoes }})
+      {% else %}Sem avaliações ainda{% endif %}</p>
+    <p class="preco grande">{% if p.em_promocao %}<s>{{ p.preco_centavos|brl }}</s> <span class="selo-promo">-{{ p.promocao_percentual }}%</span><br>{% endif %}<strong>{{ p.preco_final|brl }}</strong></p>
+    <p class="estoque">{% if p.estoque > 0 %}{{ p.estoque }} em estoque{% else %}Esgotado{% endif %}</p>
+    <p class="descricao">{{ p.descricao }}</p>
+    {% if p.eh_dono %}
+      <a class="btn btn-avancar" href="{{ url_for('web.produto_editar', pid=p.id) }}">Gerenciar este produto</a>
+    {% elif p.estoque > 0 %}
+      <form method="post" action="{{ url_for('web.adicionar_carrinho', pid=p.id) }}" class="linha">{{ csrf() }}
+        <label for="qtd">Qtd.</label><input id="qtd" name="quantidade" type="number" min="1" max="{{ p.estoque }}" value="1" class="qtd">
+        <button class="btn btn-avancar" type="submit">Adicionar ao Carrinho</button></form>
+      {% if not usuario %}<small>Você precisará entrar na sua conta para comprar.</small>{% endif %}
+    {% endif %}
+  </div>
+</article>
+<section class="secao"><h2>Avaliações</h2>
+  {% if p.pode_avaliar %}
+  <form method="post" action="{{ url_for('web.avaliar', pid=p.id) }}" class="painel">{{ csrf() }}
+    <div class="campo"><label for="nota">Sua nota</label><select id="nota" name="nota">{% for n in (5,4,3,2,1) %}<option value="{{ n }}">{{ n }} ★</option>{% endfor %}</select></div>
+    <div class="campo"><label for="comentario">Comentário</label><textarea id="comentario" name="comentario" rows="3" maxlength="600"></textarea></div>
+    <button class="btn btn-avancar" type="submit">Publicar avaliação</button></form>{% endif %}
+  {% for a in p.avaliacoes %}
+    <div class="avaliacao"><strong>{{ a.autor_exibido }}</strong> <span class="estrelas">{{ a.nota|estrelas }}</span> <small>{{ a.data|data_br }}</small><p>{{ a.comentario }}</p></div>
+  {% else %}<p class="vazio">Seja o primeiro a avaliar depois de receber o produto.</p>{% endfor %}
+</section>{% endblock %}

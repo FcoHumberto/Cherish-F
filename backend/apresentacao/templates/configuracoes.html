@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}Configurações{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Configurações</h1>
+<form method="post" class="painel estreito">{{ csrf() }}
+  <h2>Privacidade e segurança</h2>
+  <label class="interruptor"><input type="checkbox" name="exibir_nome" {{ 'checked' if prefs.exibir_nome_comentarios }}> Exibir nome de usuário quando publicar comentários em produtos</label>
+  <label class="interruptor"><input type="checkbox" name="dois_fatores" {{ 'checked' if prefs.dois_fatores }}> Autenticação de dois fatores</label>
+  <label class="interruptor"><input type="checkbox" name="recomendacoes" {{ 'checked' if prefs.recomendacoes_historico }}> Recomendações de produtos baseadas em histórico</label>
+  <button class="btn btn-avancar" type="submit">Salvar</button>
+</form>
+<section class="painel estreito"><h2>Acessibilidade</h2><p>Tamanho da fonte, produtos exibidos por vez e cores dos botões.</p>
+  <a class="btn btn-avancar" href="{{ url_for('web.acessibilidade') }}">Acessibilidade</a></section>{% endblock %}

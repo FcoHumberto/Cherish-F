@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block titulo %}Ops{% endblock %}
+{% block conteudo %}<section class="painel centro"><h1>{{ status }}</h1><p>{{ mensagem }}</p><a class="btn btn-avancar" href="{{ url_for('web.produtos') }}">Ir para Produtos</a></section>{% endblock %}

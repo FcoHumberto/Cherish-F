@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% from '_macros.html' import card_produto %}{% block titulo %}Acessados Recentemente{% endblock %}
+{% block conteudo %}<h1>Acessados Recentemente</h1>
+{% if itens %}<div class="grade">{% for p in itens %}{{ card_produto(p) }}{% endfor %}</div>
+{% else %}<p class="vazio">Você ainda não visitou nenhum produto.</p>{% endif %}{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from '_macros.html' import campo %}{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<section class="painel estreito">
+  <h1>Entrar</h1>
+  <form method="post" novalidate>{{ csrf() }}
+    <input type="hidden" name="next" value="{{ proximo }}">
+    {{ campo('email','E-mail','email',email,{}, 'required autocomplete="email"') }}
+    {{ campo('senha','Senha','password','',{}, 'required autocomplete="current-password"') }}
+    <button class="btn btn-avancar largo" type="submit">Entrar</button>
+  </form>
+  <p class="links"><a href="{{ url_for('web.esqueci_senha') }}">Esqueci minha senha</a> · <a href="{{ url_for('web.cadastro') }}">Criar conta</a></p>
+  {% if modo_demo %}<p class="dica">Demonstração: <code>comprador@cherish.demo</code> ou <code>vendedor@cherish.demo</code> · senha <code>Senha1234</code></p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block titulo %}Pagamento por PIX{% endblock %}
+{% block conteudo %}
+<section class="painel estreito centro" id="pix-janela" data-status-url="{{ url_for('api.status_pagamento', pid=pag.id) }}"
+         data-restante="{{ restante }}" data-carrinho="{{ url_for('web.carrinho') }}" data-ok="{{ url_for('web.pagamento_concluido', pagamento_id=pag.id) }}">
+  <div id="pix-aguardando">
+    <h1>Pague com PIX</h1>
+    <p>Total: <strong>{{ pag.valor_centavos|brl }}</strong></p>
+    <div class="qr">{{ qr|safe }}</div>
+    <p class="dica">QR Code ilustrativo (pagamento simulado).</p>
+    <label for="pix-codigo">PIX copia e cola</label>
+    <textarea id="pix-codigo" readonly rows="3">{{ pag.pix_codigo }}</textarea>
+    <button type="button" class="btn btn-neutro" id="copiar">Copiar código</button>
+    <p class="contagem">Expira em <strong id="contagem">--:--</strong></p>
+    {% if modo_demo %}<form method="post" action="{{ url_for('web.pix_simular', pagamento_id=pag.id) }}">{{ csrf() }}
+      <button class="btn btn-neutro" type="submit">Simular pagamento no app do banco</button></form>{% endif %}
+  </div>
+  <div id="pix-sucesso" hidden>
+    <h1>✔</h1>
+    <p>Pagamento bem-sucedido! Você pode fechar esta janela agora e acompanhar a situação do pedido na aba ‘Meus Pedidos’.</p>
+    <a class="btn btn-avancar" href="{{ url_for('web.meus_pedidos') }}">Fechar</a>
+  </div>
+</section>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pix.js') }}"></script>{% endblock %}

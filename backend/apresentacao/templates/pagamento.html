@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}Pagamento{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Pagamento</h1>
+<p>Total a pagar: <strong>{{ r.total|brl }}</strong></p>
+<form method="post" id="form-pagamento" class="painel estreito" autocomplete="off" novalidate>{{ csrf() }}
+  <fieldset class="campo"><legend>Forma de pagamento</legend>
+    <label class="radio"><input type="radio" name="forma" value="pix" checked> PIX</label>
+    <label class="radio"><input type="radio" name="forma" value="cartao"> Cartão</label></fieldset>
+  <div class="campo"><label for="cpf">CPF</label>
+    <input id="cpf" name="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" data-mascara="cpf" data-obrigatorio autocomplete="off">
+    {% if erros.get('cpf') %}<small class="erro-campo">{{ erros.cpf }}</small>{% endif %}</div>
+  <div id="bloco-cartao" hidden>
+    <div class="campo"><label for="cartao_numero">Número do cartão</label>
+      <input id="cartao_numero" name="cartao_numero" inputmode="numeric" maxlength="23" data-mascara="cartao" autocomplete="off">
+      {% if erros.get('cartao_numero') %}<small class="erro-campo">{{ erros.cartao_numero }}</small>{% endif %}</div>
+    <div class="campo"><label for="nome_cartao">Nome impresso no cartão</label><input id="nome_cartao" name="nome_cartao" autocomplete="off"></div>
+    <div class="duas"><div class="campo"><label for="validade">Validade (MM/AA)</label><input id="validade" name="validade" maxlength="5" placeholder="MM/AA" data-mascara="validade" autocomplete="off">
+      {% if erros.get('validade') %}<small class="erro-campo">{{ erros.validade }}</small>{% endif %}</div>
+      <div class="campo"><label for="cvv">CVV</label><input id="cvv" name="cvv" inputmode="numeric" maxlength="4" autocomplete="off">
+      {% if erros.get('cvv') %}<small class="erro-campo">{{ erros.cvv }}</small>{% endif %}</div></div>
+  </div>
+  <button id="btn-pagar" class="btn btn-avancar largo" type="submit" disabled>Prosseguir para o pagamento</button>
+  <p class="dica">Os dados de pagamento são usados apenas para validar a compra e <strong>não são armazenados</strong>.
+  {% if modo_demo %}<br>Teste: CPF <code>529.982.247-25</code> · cartão <code>4242 4242 4242 4242</code> (aprovado) ou <code>4000 0000 0000 0002</code> (recusado), validade futura, CVV 123.{% endif %}</p>
+</form>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pagamento.js') }}"></script>{% endblock %}

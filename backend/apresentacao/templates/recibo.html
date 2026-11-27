@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}Recibo{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Confirme sua compra</h1>
+<section class="painel"><h2>Itens</h2>
+{% for i in r.itens %}<div class="linha-item"><div class="grow"><strong>{{ i.nome }}</strong><br><small>{{ i.loja }} · {{ i.quantidade }} × {{ i.preco_unitario_centavos|brl }}</small></div><strong>{{ (i.preco_unitario_centavos*i.quantidade)|brl }}</strong></div>{% endfor %}
+<p class="total">Total: <strong>{{ r.total|brl }}</strong></p>
+<p><strong>Entrega em:</strong> {{ r.endereco }}</p></section>
+<a class="btn btn-avancar" href="{{ url_for('web.pagamento') }}">Prosseguir para forma de pagamento</a>{% endblock %}

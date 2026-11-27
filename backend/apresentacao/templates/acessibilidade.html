@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}Acessibilidade{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Acessibilidade</h1>
+<form method="post" class="painel estreito" id="form-acess">{{ csrf() }}
+  <div class="campo"><label for="tamanho_fonte">Tamanho de fonte</label><select id="tamanho_fonte" name="tamanho_fonte">
+    {% for k,v in tamanhos.items() %}<option value="{{ k }}" {{ 'selected' if prefs.tamanho_fonte==k }}>{{ k|replace('_',' ')|capitalize }} ({{ v }}px)</option>{% endfor %}</select></div>
+  <div class="campo"><label for="produtos_por_vez">Quantidade de produtos exibidos por vez</label><select id="produtos_por_vez" name="produtos_por_vez">
+    {% for n in por_vez %}<option {{ 'selected' if prefs.produtos_por_vez==n }}>{{ n }}</option>{% endfor %}</select></div>
+  <fieldset class="campo"><legend>Personalização de cores para daltônicos</legend>
+    <p class="dica">Botões <strong>Avançar</strong> levam à próxima página; botões <strong>Voltar</strong> retornam à anterior.</p>
+    {% for k,p in presets.items() %}
+    <label class="radio preset"><input type="radio" name="preset" value="{{ k }}" {{ 'checked' if prefs.cores_botoes.preset==k }}>
+      <span class="amostra" style="background:{{ p.avancar }}"></span><span class="amostra" style="background:{{ p.voltar }}"></span> {{ p.nome }}</label>{% endfor %}
+    <label class="radio preset"><input type="radio" name="preset" value="avancado" {{ 'checked' if prefs.cores_botoes.preset=='avancado' }}> Cores Avançadas (código HEX)</label>
+    <div class="duas">
+      <div class="campo"><label for="avancar_hex">Botões Avançar</label><input id="avancar_hex" name="avancar_hex" value="{{ prefs.cores_botoes.avancar }}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#F4B8C5"></div>
+      <div class="campo"><label for="voltar_hex">Botões Voltar</label><input id="voltar_hex" name="voltar_hex" value="{{ prefs.cores_botoes.voltar }}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#BFD4F2"></div></div>
+  </fieldset>
+  <p>Pré-visualização: <span class="btn btn-avancar">Avançar</span> <span class="btn btn-voltar">Voltar</span></p>
+  <button class="btn btn-avancar" type="submit">Salvar</button>
+</form>{% endblock %}

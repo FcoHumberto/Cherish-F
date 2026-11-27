@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% from '_macros.html' import campo %}{% block titulo %}Perfil{% endblock %}
+{% block conteudo %}
+<h1>Perfil</h1>
+<section class="painel estreito">
+  <form method="post" enctype="multipart/form-data" data-confirmar="Deseja salvar as alterações na sua conta?" novalidate>{{ csrf() }}
+    <input type="hidden" name="confirmar" value="">
+    <div class="foto-perfil">{% if usuario.foto %}<img src="{{ url_for('web.midia', nome=usuario.foto) }}" alt="Foto de perfil">{% else %}<span class="avatar">{{ usuario.nome[:1]|upper }}</span>{% endif %}
+      <div class="campo"><label for="foto">Alterar foto de perfil</label><input id="foto" name="foto" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        {% if erros.get('foto') %}<small class="erro-campo">{{ erros.foto }}</small>{% endif %}</div></div>
+    {{ campo('nome','Nome de usuário','text',dados.nome,erros,'required') }}
+    {{ campo('email','E-mail','email',dados.email,erros,'required') }}
+    {{ campo('telefone','Telefone','tel',dados.telefone,erros,'required data-mascara="telefone"') }}
+    <div class="campo"><label for="tipo">Tipo de usuário</label><select id="tipo" name="tipo">
+      <option value="comum" {{ 'selected' if dados.tipo=='comum' }}>Usuário comum</option><option value="vendedor" {{ 'selected' if dados.tipo=='vendedor' }}>Vendedor</option></select></div>
+    {{ campo('endereco_padrao','Endereço para entregas (opcional)','text',dados.endereco_padrao,erros) }}
+    {{ campo('nova_senha','Nova senha (deixe em branco para manter)','password','',erros,'autocomplete="new-password"') }}
+    <button class="btn btn-avancar largo" type="submit">Salvar alterações</button>
+  </form>
+  <div class="acoes-linha"><a class="btn btn-avancar" href="{{ url_for('web.configuracoes') }}">Configurações</a></div>
+</section>
+<section class="painel estreito perigo"><h2>Excluir conta</h2><p>Esta ação não pode ser desfeita.</p>
+  <form method="post" action="{{ url_for('web.excluir_conta') }}" data-confirmar="Tem certeza que deseja excluir a sua conta? Essa ação é permanente.">{{ csrf() }}
+    <input type="hidden" name="confirmar" value=""><button class="btn btn-neutro" type="submit">Excluir minha conta</button></form></section>
+{% endblock %}

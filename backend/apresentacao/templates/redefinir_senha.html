@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% from '_macros.html' import campo, botao_voltar %}{% block titulo %}Nova senha{% endblock %}
+{% block conteudo %}
+<section class="painel estreito"><h1>Criar nova senha</h1>
+{% if invalido %}<p>Este link é inválido ou expirou.</p><a class="btn btn-avancar" href="{{ url_for('web.esqueci_senha') }}">Solicitar novo link</a>
+{% else %}<form method="post">{{ csrf() }}{{ campo('senha','Nova senha','password','',{}, 'required minlength="8" autocomplete="new-password"') }}
+<button class="btn btn-avancar largo">Salvar senha</button></form>{% endif %}
+<p class="acoes">{{ botao_voltar(url_for('web.login')) }}</p></section>{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar, status_selo %}{% block titulo %}Detalhes do pedido{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Detalhes do pedido</h1>
+<section class="painel">
+  <h2>{{ i.produto_nome }} {{ status_selo(i.status) }}</h2>
+  <dl class="detalhes">
+    <dt>Localização do produto</dt><dd>{{ i.bairro }}, {{ i.cidade }} - {{ i.estado }}</dd>
+    <dt>Pedido realizado em</dt><dd>{{ i.data_hora|data_br }}</dd>
+    <dt>Chegada aproximada</dt><dd>{{ i.previsao_entrega }}</dd>
+    <dt>Entrega em</dt><dd>{{ i.endereco_entrega }}</dd>
+    <dt>Total</dt><dd>{{ i.total|brl }}</dd>
+  </dl>
+  <div class="acoes-linha">
+    <a class="btn btn-avancar" href="{{ url_for('web.produto', pid=i.produto_id) }}">Página na Loja</a>
+    {% if i.status == 'Pendente' and not i.cliente_confirmou %}
+      <form method="post" action="{{ url_for('web.recebido', item_id=i.id) }}">{{ csrf() }}<button class="btn btn-neutro">Confirmar recebimento</button></form>
+    {% elif i.status == 'Pendente' %}<small>Recebimento confirmado por você; aguardando o entregador.</small>{% endif %}
+    {% if i.status == 'Perdido' %}
+      <form method="post" action="{{ url_for('web.reembolso', item_id=i.id) }}">{{ csrf() }}<button class="btn btn-neutro" id="btn-reembolso" type="submit">Reembolso</button></form>
+    {% elif i.status == 'Reembolso solicitado' %}<button class="btn btn-neutro" disabled>Reembolso</button>
+      <small>{{ 'Reembolso concedido pela loja.' if i.reembolso_status == 'concedido' else 'Solicitação em análise pela loja.' }}</small>{% endif %}
+  </div>
+</section>{% endblock %}
+{% block scripts %}<script>document.getElementById('btn-reembolso')?.closest('form').addEventListener('submit',function(){this.querySelector('button').disabled=true;});</script>{% endblock %}

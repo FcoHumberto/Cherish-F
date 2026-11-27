@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar, campo %}{% block titulo %}Adicionar Produto{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Adicionar Produto</h1>
+<form method="post" enctype="multipart/form-data" class="painel estreito" novalidate>{{ csrf() }}
+  <fieldset class="campo"><legend>1. Comprovação de posse</legend>
+    <p class="dica">Para evitar fraudes, comprove que você possui o produto.</p>
+    <div class="campo"><label for="comprovante_tipo">Tipo de comprovante</label><select id="comprovante_tipo" name="comprovante_tipo" required>
+      <option value="">Selecione…</option>{% for k,v in tipos.items() %}<option value="{{ k }}" {{ 'selected' if dados.get('comprovante_tipo')==k }}>{{ v }}</option>{% endfor %}</select>
+      {% if erros.get('comprovante_tipo') %}<small class="erro-campo">{{ erros.comprovante_tipo }}</small>{% endif %}</div>
+    {{ campo('comprovante_ref','Número / chave do comprovante','text',dados.get('comprovante_ref',''),erros,'required') }}</fieldset>
+  <fieldset class="campo"><legend>2. Dados do produto</legend>
+    {{ campo('nome','Nome','text',dados.get('nome',''),erros,'required') }}
+    <div class="campo"><label for="descricao">Descrição</label><textarea id="descricao" name="descricao" rows="4" required>{{ dados.get('descricao','') }}</textarea>{% if erros.get('descricao') %}<small class="erro-campo">{{ erros.descricao }}</small>{% endif %}</div>
+    <div class="campo"><label for="categoria">Categoria</label><select id="categoria" name="categoria">{% for c in categorias %}<option {{ 'selected' if dados.get('categoria')==c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="duas">{{ campo('preco','Preço (R$)','text',dados.get('preco',''),erros,'required inputmode="decimal" placeholder="39,90"') }}
+      {{ campo('estoque','Quantidade em estoque','number',dados.get('estoque',''),erros,'required min="0"') }}</div>
+    {{ campo('promocao','Promoção: desconto % (0 = sem promoção)','number',dados.get('promocao','0'),erros,'min="0" max="90"') }}
+    <div class="campo"><label for="imagens">Fotos (até 4)</label><input id="imagens" name="imagens" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp">{% if erros.get('imagens') %}<small class="erro-campo">{{ erros.imagens }}</small>{% endif %}</div></fieldset>
+  <button class="btn btn-avancar largo" type="submit">Publicar produto</button>
+</form>{% endblock %}

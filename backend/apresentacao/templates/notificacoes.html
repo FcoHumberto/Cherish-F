@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}Notificações{% endblock %}
+{% block conteudo %}<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Notificações</h1>
+{% for n in itens %}<div class="linha-item"><div class="grow">{{ n.mensagem }}</div><small>{{ n.data|data_br }}</small></div>{% else %}<p class="vazio">Nenhuma notificação.</p>{% endfor %}{% endblock %}

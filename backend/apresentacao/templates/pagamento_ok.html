@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block titulo %}Pagamento concluído{% endblock %}
+{% block conteudo %}
+<section class="painel estreito centro"><h1>✔</h1>
+<p>Pagamento bem-sucedido! Você pode fechar esta janela agora e acompanhar a situação do pedido na aba ‘Meus Pedidos’.</p>
+<a class="btn btn-avancar" href="{{ url_for('web.meus_pedidos') }}">Fechar</a></section>{% endblock %}

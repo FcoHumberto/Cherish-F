@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}Local de entrega{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Local de entrega</h1>
+<form method="post" class="painel estreito" id="form-entrega">{{ csrf() }}
+  {% if registrado %}<div class="campo"><span class="rotulo">Seu endereço cadastrado</span>
+    <button type="button" class="opcao-end" data-endereco="{{ registrado }}">📍 {{ registrado }}</button></div>{% endif %}
+  <div class="campo"><label for="endereco">Endereço de entrega</label>
+    <input id="endereco" name="endereco" value="{{ atual }}" autocomplete="off" required placeholder="Comece a digitar a rua ou o bairro…"
+           data-sugestoes="{{ url_for('api.sugestoes') }}" aria-autocomplete="list" aria-controls="lista-sugestoes">
+    <ul id="lista-sugestoes" class="sugestoes" role="listbox" hidden></ul></div>
+  <button class="btn btn-avancar largo" type="submit">Confirmar local de entrega</button>
+</form>{% endblock %}

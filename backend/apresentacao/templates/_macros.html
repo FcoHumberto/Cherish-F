@@ -1,0 +1,24 @@
+{% macro botao_voltar(url) %}<a class="btn btn-voltar" href="{{ url }}">&larr; Voltar</a>{% endmacro %}
+
+{% macro campo(nome, rotulo, tipo='text', valor='', erros={}, extra='') %}
+<div class="campo">
+  <label for="{{ nome }}">{{ rotulo }}</label>
+  <input id="{{ nome }}" name="{{ nome }}" type="{{ tipo }}" value="{{ valor if tipo != 'password' else '' }}" {{ extra|safe }}>
+  {% if erros.get(nome) %}<small class="erro-campo">{{ erros[nome] }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro card_produto(p, de='') %}
+<article class="card-produto">
+  <a href="{{ url_for('web.produto', pid=p.id) }}{{ '?de=' ~ de if de }}" class="card-img"><img src="{{ imagem_url(p) }}" alt="{{ p.nome }}" loading="lazy">
+    {% if p.em_promocao %}<span class="selo-promo">-{{ p.promocao_percentual }}%</span>{% endif %}</a>
+  <div class="card-corpo">
+    <h3><a href="{{ url_for('web.produto', pid=p.id) }}{{ '?de=' ~ de if de }}">{{ p.nome }}</a></h3>
+    <p class="loja">{{ p.loja }}</p>
+    <p class="preco">{% if p.em_promocao %}<s>{{ p.preco_centavos|brl }}</s> {% endif %}<strong>{{ p.preco_final|brl }}</strong></p>
+    <p class="resumo">{{ p.resumo }}</p>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro status_selo(s) %}<span class="selo-status st-{{ s|lower|replace(' ', '-') }}">{{ s }}</span>{% endmacro %}

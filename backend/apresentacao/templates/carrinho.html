@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar %}{% block titulo %}Carrinho de Compras{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>Carrinho de Compras</h1>
+{% if c.itens %}
+<div class="lista">
+{% for i in c.itens %}
+  <div class="linha-item"><img src="{{ imagem_url(i) }}" alt=""><div class="grow"><strong>{{ i.nome }}</strong><br><small>{{ i.loja }} · {{ i.quantidade }} × {{ i.preco_final|brl }}</small></div>
+    <strong>{{ i.subtotal|brl }}</strong>
+    <form method="post" action="{{ url_for('web.remover_item', item_id=i.id) }}">{{ csrf() }}<button class="btn btn-neutro" type="submit">Remover</button></form></div>
+{% endfor %}</div>
+<p class="total">Total: <strong>{{ c.total|brl }}</strong></p>
+<a class="btn btn-avancar" href="{{ url_for('web.entrega') }}">Continuar para a compra</a>
+{% else %}<p class="vazio">Seu carrinho está vazio.</p>{% endif %}{% endblock %}

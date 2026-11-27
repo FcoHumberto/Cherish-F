@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_macros.html' import campo %}{% block titulo %}Criar conta{% endblock %}
+{% block conteudo %}
+<section class="painel estreito"><h1>Criar conta</h1>
+<form method="post" novalidate>{{ csrf() }}
+  {{ campo('nome','Nome de usuário *','text',dados.get('nome',''),erros,'required') }}
+  {{ campo('email','E-mail *','email',dados.get('email',''),erros,'required autocomplete="email"') }}
+  {{ campo('telefone','Telefone *','tel',dados.get('telefone',''),erros,'required data-mascara="telefone" placeholder="+55 (85) 91234-5678"') }}
+  <div class="campo"><label for="tipo">Tipo de usuário *</label>
+    <select id="tipo" name="tipo" required>
+      <option value="comum" {{ 'selected' if dados.get('tipo','comum')=='comum' }}>Usuário comum (comprar)</option>
+      <option value="vendedor" {{ 'selected' if dados.get('tipo')=='vendedor' }}>Vendedor (vender produtos)</option>
+    </select>{% if erros.get('tipo') %}<small class="erro-campo">{{ erros.tipo }}</small>{% endif %}</div>
+  {{ campo('endereco','Endereço para entregas (opcional)','text',dados.get('endereco',''),erros,'autocomplete="street-address"') }}
+  {{ campo('senha','Senha *','password','',erros,'required autocomplete="new-password" minlength="8"') }}
+  <small>Mínimo de 8 caracteres, com letras e números.</small>
+  <button class="btn btn-avancar largo" type="submit">Criar conta</button>
+</form>
+<p class="links">Já tem conta? <a href="{{ url_for('web.login') }}">Entrar</a></p></section>{% endblock %}

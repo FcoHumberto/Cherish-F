@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_macros.html' import status_selo %}{% block titulo %}Meus Pedidos{% endblock %}
+{% block conteudo %}
+<h1>Meus Pedidos</h1>
+{% if modo_demo %}<p class="dica">Demonstração: use o <a href="{{ url_for('web.demo_logistica') }}">simulador de transportadora</a> para mover, perder ou entregar pedidos.</p>{% endif %}
+{% if itens %}<div class="lista">
+{% for i in itens %}
+  <div class="linha-item"><img src="{{ imagem_url(i) }}" alt="">
+    <div class="grow"><strong>{{ i.produto_nome }}</strong><br><small>{{ i.loja }} · {{ i.quantidade }} × {{ i.preco_unitario_centavos|brl }} · {{ i.data_hora|data_br }}</small></div>
+    {{ status_selo(i.status) }}
+    <a class="btn btn-avancar" href="{{ url_for('web.pedido', item_id=i.id) }}">Detalhes</a></div>
+{% endfor %}</div>
+{% else %}<p class="vazio">Você ainda não fez compras.</p>{% endif %}{% endblock %}

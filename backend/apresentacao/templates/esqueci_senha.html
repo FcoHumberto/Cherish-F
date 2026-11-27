@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% from '_macros.html' import campo, botao_voltar %}{% block titulo %}Esqueci minha senha{% endblock %}
+{% block conteudo %}
+<section class="painel estreito"><h1>Esqueci minha senha</h1>
+<p>Informe o e-mail da sua conta e enviaremos um link para trocar a senha.</p>
+<form method="post">{{ csrf() }}{{ campo('email','E-mail','email','',{}, 'required') }}<button class="btn btn-avancar largo">Enviar link</button></form>
+<p class="acoes">{{ botao_voltar(url_for('web.login')) }}</p></section>{% endblock %}

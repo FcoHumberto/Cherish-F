@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Produtos{% endblock %} · Cherish</title>
+  <script>try{if(localStorage.getItem('cherish_tema')==='escuro')document.documentElement.dataset.tema='escuro'}catch(e){}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cherish.css') }}">
+  <style>{{ css_usuario }}</style>
+</head>
+<body data-csrf="{{ csrf_valor() }}">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-esq">
+    <a href="{{ url_for('web.produtos') }}" class="logo" aria-label="Cherish — página inicial"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="Cherish"></a>
+    <button type="button" id="tema-botao" class="tema-botao" aria-label="Alternar entre modo claro e noturno" title="Alternar tema">
+      <img id="tema-icone" alt="" src="{{ url_for('static', filename='img/tema_para_escuro.png') }}"
+           data-claro="{{ url_for('static', filename='img/tema_para_escuro.png') }}" data-escuro="{{ url_for('static', filename='img/tema_para_claro.png') }}">
+    </button>
+  </div>
+  <nav class="menu" aria-label="Principal">
+    <a href="{{ url_for('web.produtos') }}" {% if request.endpoint in ('web.produtos','web.produtos_') %}aria-current="page"{% endif %}>Produtos</a>
+    <a href="{{ url_for('web.meus_pedidos') }}" {% if request.endpoint=='web.meus_pedidos' %}aria-current="page"{% endif %}>Meus Pedidos</a>
+    <a href="{{ url_for('web.acessados') }}" {% if request.endpoint=='web.acessados' %}aria-current="page"{% endif %}>Acessados Recentemente</a>
+    <a href="{{ url_for('web.perfil') }}" {% if request.endpoint=='web.perfil' %}aria-current="page"{% endif %}>Perfil</a>
+    {% if usuario and usuario.tipo == 'vendedor' %}
+      <a href="{{ url_for('web.meus_produtos') }}" {% if request.endpoint=='web.meus_produtos' %}aria-current="page"{% endif %}>Meus Produtos</a>
+      <a href="{{ url_for('web.notificacoes') }}">Notificações{% if nao_lidas %} <span class="badge">{{ nao_lidas }}</span>{% endif %}</a>
+    {% endif %}
+  </nav>
+  <div class="topo-dir">
+    {% if usuario and carrinho_qtd > 0 %}
+      <a class="btn btn-avancar" href="{{ url_for('web.carrinho') }}">Carrinho de Compras <span class="badge">{{ carrinho_qtd }}</span></a>
+    {% endif %}
+    {% if usuario %}
+      <form method="post" action="{{ url_for('web.logout') }}">{{ csrf() }}<button class="btn btn-neutro" type="submit">Sair</button></form>
+    {% else %}
+      <a class="btn btn-avancar" href="{{ url_for('web.login') }}">Entrar</a>
+    {% endif %}
+  </div>
+</header>
+<main id="conteudo" class="conteudo">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="aviso aviso-{{ cat }}" role="status">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block conteudo %}{% endblock %}
+</main>
+<footer class="rodape">Cherish · protótipo acadêmico · pagamentos e e-mails simulados · não use dados reais</footer>
+
+<div id="modal-confirmar" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+  <div class="modal-caixa">
+    <h2 id="modal-titulo">Tem certeza?</h2>
+    <p id="modal-texto"></p>
+    <div class="modal-acoes">
+      <button type="button" class="btn btn-voltar" id="modal-cancelar">Cancelar</button>
+      <button type="button" class="btn btn-avancar" id="modal-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/cherish.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

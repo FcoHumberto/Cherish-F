@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block titulo %}Meus Produtos{% endblock %}
+{% block conteudo %}
+<div class="linha-titulo"><h1>Meus Produtos</h1><a class="btn btn-avancar" href="{{ url_for('web.produto_novo') }}">Adicionar Produto</a></div>
+{% if itens %}<div class="lista">
+{% for p in itens %}
+  <a class="linha-item link-bloco" href="{{ url_for('web.produto_editar', pid=p.id) }}"><img src="{{ imagem_url(p) }}" alt="">
+    <div class="grow"><strong>{{ p.nome }}</strong>{% if p.status != 'ativo' %} <span class="selo-status st-pendente">Pausado</span>{% endif %}<br><small>{{ p.resumo }}</small></div>
+    <div class="dir"><strong>{{ p.preco_final|brl }}</strong>{% if p.em_promocao %}<br><span class="selo-promo">Promoção -{{ p.promocao_percentual }}%</span>{% endif %}
+      <br><small>{{ p.estoque }} em estoque</small><br><small class="{{ 'destaque' if p.pendentes }}">{{ p.pendentes }} pedido(s) pendente(s)</small></div></a>
+{% endfor %}</div>
+{% else %}<p class="vazio">Você ainda não colocou produtos à venda.</p>{% endif %}{% endblock %}

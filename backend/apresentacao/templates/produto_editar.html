@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% from '_macros.html' import botao_voltar, campo, status_selo %}{% block titulo %}{{ p.nome }}{% endblock %}
+{% block conteudo %}
+<p class="acoes">{{ botao_voltar(voltar) }}</p><h1>{{ p.nome }}</h1>
+<p><a href="{{ url_for('web.produto', pid=p.id, de='meus') }}">Ver como o cliente vê</a></p>
+<form method="post" enctype="multipart/form-data" class="painel" novalidate>{{ csrf() }}
+  {{ campo('nome','Nome','text',p.nome,erros,'required') }}
+  <div class="campo"><label for="descricao">Descrição</label><textarea id="descricao" name="descricao" rows="4">{{ p.descricao }}</textarea>{% if erros.get('descricao') %}<small class="erro-campo">{{ erros.descricao }}</small>{% endif %}</div>
+  <div class="campo"><label for="categoria">Categoria</label><select id="categoria" name="categoria">{% for c in categorias %}<option {{ 'selected' if p.categoria==c }}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="duas">{{ campo('preco','Preço (R$)','text','%.2f'|format(p.preco_centavos/100)|replace('.',','),erros,'inputmode="decimal"') }}
+    {{ campo('estoque','Estoque','number',p.estoque,erros,'min="0"') }}</div>
+  {{ campo('promocao','Promoção: desconto %','number',p.promocao_percentual,erros,'min="0" max="90"') }}
+  <div class="campo"><label for="ativo">Situação</label><select id="ativo" name="ativo"><option value="1" {{ 'selected' if p.status=='ativo' }}>À venda</option><option value="0" {{ 'selected' if p.status!='ativo' }}>Retirado da venda</option></select></div>
+  {% if p.imagens %}<div class="campo"><span class="rotulo">Fotos atuais</span><div class="miniaturas">
+    {% for n in range(p.imagens|length) %}<label class="mini-rem"><img src="{{ imagem_url(p, n) }}" alt=""><input type="checkbox" name="remover" value="{{ p.imagens[n] }}"> remover</label>{% endfor %}</div></div>{% endif %}
+  <div class="campo"><label for="imagens">Adicionar fotos</label><input id="imagens" name="imagens" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp"></div>
+  <button class="btn btn-avancar" type="submit">Salvar alterações</button>
+</form>
+<section class="secao"><h2>Pedidos pendentes</h2>
+{% for i in pedidos %}<div class="linha-item"><div class="grow"><strong>Pedido #{{ i.pedido_id }}</strong> · {{ i.quantidade }} un. · {{ i.data_hora|data_br }}<br><small>Entrega: {{ i.bairro }}, {{ i.cidade }} - {{ i.estado }}</small></div>
+  {{ status_selo(i.status) }}
+  {% if i.reembolso_status == 'solicitado' %}<form method="post" action="{{ url_for('web.conceder_reembolso', item_id=i.id) }}">{{ csrf() }}<button class="btn btn-neutro">Conceder reembolso</button></form>{% endif %}</div>
+{% else %}<p class="vazio">Nenhum pedido pendente.</p>{% endfor %}</section>
+<section class="secao"><h2>Avaliações</h2>
+{% for a in p.avaliacoes %}<div class="avaliacao"><strong>{{ a.autor_exibido }}</strong> <span class="estrelas">{{ a.nota|estrelas }}</span> <small>{{ a.data|data_br }}</small><p>{{ a.comentario }}</p></div>
+{% else %}<p class="vazio">Sem avaliações ainda.</p>{% endfor %}</section>{% endblock %}

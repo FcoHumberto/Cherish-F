@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block titulo %}E-mails simulados{% endblock %}
+{% block conteudo %}<h1>E-mails simulados (Postmark)</h1><p class="dica">Caixa de saída de demonstração para o seu e-mail.</p>
+{% for e in emails %}<article class="painel"><small>{{ e.data }}</small><h2>{{ e.assunto }}</h2><pre class="email">{{ e.corpo }}</pre></article>{% else %}<p class="vazio">Nenhum e-mail enviado.</p>{% endfor %}{% endblock %}

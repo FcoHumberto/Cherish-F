@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from '_macros.html' import status_selo %}{% block titulo %}Simulador de transportadora{% endblock %}
+{% block conteudo %}<h1>Simulador de transportadora</h1>
+<p class="dica">Recurso de demonstração: simula o que uma transportadora faria nos seus pedidos pendentes. Um pedido só vira “Entregue” após a confirmação do entregador <em>e</em> sua (RN05).</p>
+{% for i in itens %}<div class="linha-item"><div class="grow"><strong>{{ i.produto_nome }}</strong><br><small>Agora em: {{ i.bairro }}, {{ i.cidade }} - {{ i.estado }} · entregador {{ 'confirmou' if i.entregador_confirmou else 'não confirmou' }}</small></div>
+  {% for acao, rot in (('avancar','Avançar na rota'),('entregador_confirma','Entregador confirma entrega'),('perdido','Marcar como perdido')) %}
+  <form method="post" action="{{ url_for('web.demo_logistica_acao', item_id=i.id, acao=acao) }}">{{ csrf() }}<button class="btn btn-neutro">{{ rot }}</button></form>{% endfor %}</div>
+{% else %}<p class="vazio">Nenhum pedido pendente.</p>{% endfor %}
+<p><a href="{{ url_for('web.meus_pedidos') }}">Ir para Meus Pedidos</a></p>{% endblock %}
