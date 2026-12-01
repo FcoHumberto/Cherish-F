@@ -1,0 +1,41 @@
+# Blueprint do Render (https://render.com/docs/blueprint-spec): cria o PostgreSQL e o serviço web ligados entre si.
+# Uso: Dashboard › New › Blueprint › escolha este repositório.
+databases:
+  - name: cherish-db
+    databaseName: cherish
+    user: cherish
+    plan: free            # confira limites/validade do plano gratuito no Render; troque por um plano pago se precisar
+
+services:
+  - type: web
+    name: cherish
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL            # conexão interna com o PostgreSQL acima
+        fromDatabase:
+          name: cherish-db
+          property: connectionString
+      # Segredos gerados UMA vez pelo Render. NÃO altere CHERISH_VAULT_MESTRE depois que houver dados:
+      # ele cifra telefone, endereço e preferências no banco.
+      - key: CHERISH_VAULT_MESTRE
+        generateValue: true
+      - key: CHERISH_SEGREDO_FLASK
+        generateValue: true
+      - key: CHERISH_SEGREDO_JWT
+        generateValue: true
+      - key: CHERISH_STRIPE_API
+        generateValue: true
+      - key: CHERISH_STRIPE_WEBHOOK
+        generateValue: true
+      - key: CHERISH_POSTMARK_TOKEN
+        generateValue: true
+      # 1 = cria usuários/produtos de demonstração e mostra os botões de simulação (PIX, transportadora, e-mails).
+      # Como pagamentos e e-mails são simulados neste protótipo, mantenha 1 para conseguir concluir compras.
+      - key: CHERISH_DEMO
+        value: "1"

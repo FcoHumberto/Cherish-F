@@ -8,13 +8,13 @@ _ITEM = ("SELECT i.*, p.nome AS produto_nome, p.imagens_json, p.vendedor_id, u.n
 
 
 def criar_pedido(conn, comprador_id, endereco):
-    return conn.execute("INSERT INTO pedidos (comprador_id, endereco_entrega) VALUES (?,?)", (comprador_id, endereco)).lastrowid
+    return conn.inserir("INSERT INTO pedidos (comprador_id, endereco_entrega) VALUES (?,?)", (comprador_id, endereco))
 
 
 def criar_item(conn, pedido_id, produto_id, preco, quantidade, estado, cidade, bairro, previsao):
-    return conn.execute(
+    return conn.inserir(
         "INSERT INTO itens_pedido (pedido_id,produto_id,preco_unitario_centavos,quantidade,estado,cidade,bairro,previsao_entrega) "
-        "VALUES (?,?,?,?,?,?,?,?)", (pedido_id, produto_id, preco, quantidade, estado, cidade, bairro, previsao)).lastrowid
+        "VALUES (?,?,?,?,?,?,?,?)", (pedido_id, produto_id, preco, quantidade, estado, cidade, bairro, previsao))
 
 
 def obter_item(item_id):
@@ -38,13 +38,19 @@ def entregues_do_usuario(uid, produto_id):
                     "WHERE pe.comprador_id=? AND i.produto_id=? AND i.status='Entregue'", (uid, produto_id))["n"]
 
 
+def marcar_entregue_se_confirmado(item_id):
+    """RN05: só vira 'Entregue' com a confirmação do vendedor E do comprador (atômico, sem corrida)."""
+    return banco.executar("UPDATE itens_pedido SET status='Entregue' WHERE id=? AND status='Pendente' "
+                          "AND vendedor_confirmou=1 AND cliente_confirmou=1", (item_id,)).rowcount == 1
+
+
 def atualizar_item(item_id, **campos):
     cols = ", ".join(f"{k}=?" for k in campos)
     banco.executar(f"UPDATE itens_pedido SET {cols} WHERE id=?", (*campos.values(), item_id))
 
 
 def criar_reembolso(item_id):
-    return banco.executar("INSERT INTO reembolsos (item_pedido_id) VALUES (?)", (item_id,)).lastrowid
+    return banco.inserir("INSERT INTO reembolsos (item_pedido_id) VALUES (?)", (item_id,))
 
 
 def atualizar_reembolso(item_id, status):

@@ -1,14 +1,19 @@
 """Adaptador do HashiCorp Vault (SIMULADO).
 
-Guarda segredos (chaves de API, chave de assinatura) e cifra dados não sensíveis
-(RNF04). Em produção, as chamadas abaixo seriam feitas ao Vault real (KV + Transit).
-Aqui usa-se um arquivo local e uma cifra autenticada baseada só na biblioteca padrão,
-apenas para demonstração da arquitetura.
+Guarda segredos (chaves de API, chave de assinatura) e cifra dados não sensíveis (RNF04).
+
+Onde ficam os segredos:
+- Em produção (Render): variáveis de ambiente `CHERISH_VAULT_MESTRE`, `CHERISH_SEGREDO_FLASK`,
+  `CHERISH_SEGREDO_JWT`, `CHERISH_STRIPE_API`, `CHERISH_STRIPE_WEBHOOK`, `CHERISH_POSTMARK_TOKEN`.
+  A chave mestra NÃO pode mudar, senão os dados cifrados no PostgreSQL deixam de ser legíveis.
+- Em desenvolvimento (SQLite): arquivo local `dados/vault_simulado.json`, criado automaticamente.
 """
 import base64
 import hashlib
 import hmac
 import json
+import os
+import re
 import secrets
 import threading
 
@@ -17,31 +22,43 @@ from backend import config
 _trava = threading.Lock()
 _cache = {}
 
+_VARIAVEIS = {"flask": "CHERISH_SEGREDO_FLASK", "auth0_jwt": "CHERISH_SEGREDO_JWT", "stripe_api": "CHERISH_STRIPE_API",
+              "stripe_webhook": "CHERISH_STRIPE_WEBHOOK", "postmark_token": "CHERISH_POSTMARK_TOKEN"}
+
+
+def _novos_segredos():
+    return {"flask": secrets.token_hex(32), "auth0_jwt": secrets.token_hex(32),
+            "stripe_api": "sk_test_simulado_" + secrets.token_hex(8),
+            "stripe_webhook": "whsec_simulado_" + secrets.token_hex(16),
+            "postmark_token": "pm_simulado_" + secrets.token_hex(8)}
+
+
+def _de_arquivo():
+    arq = config.caminho("vault_simulado.json")
+    if arq.exists():
+        return json.loads(arq.read_text(encoding="utf-8"))
+    dados = {"mestre": secrets.token_hex(32), "segredos": _novos_segredos()}
+    arq.write_text(json.dumps(dados, indent=2), encoding="utf-8")
+    try:
+        arq.chmod(0o600)
+    except OSError:
+        pass
+    return dados
+
 
 def _carregar():
-    arq = config.caminho("vault_simulado.json")
-    chave = str(arq)
+    chave = (config.DATABASE_URL, str(config.DADOS_DIR), tuple(os.environ.get(v) for v in (*_VARIAVEIS.values(), "CHERISH_VAULT_MESTRE")))
     with _trava:
         if chave in _cache:
             return _cache[chave]
-        if arq.exists():
-            dados = json.loads(arq.read_text(encoding="utf-8"))
-        else:
-            dados = {
-                "mestre": secrets.token_hex(32),
-                "segredos": {
-                    "flask": secrets.token_hex(32),
-                    "auth0_jwt": secrets.token_hex(32),
-                    "stripe_api": "sk_test_simulado_" + secrets.token_hex(8),
-                    "stripe_webhook": "whsec_simulado_" + secrets.token_hex(16),
-                    "postmark_token": "pm_simulado_" + secrets.token_hex(8),
-                },
-            }
-            arq.write_text(json.dumps(dados, indent=2), encoding="utf-8")
-            try:
-                arq.chmod(0o600)
-            except OSError:
-                pass
+        mestre_env = os.environ.get("CHERISH_VAULT_MESTRE")
+        if config.usa_postgres() and not mestre_env:
+            raise RuntimeError(
+                "Defina a variável de ambiente CHERISH_VAULT_MESTRE (valor secreto e fixo). Sem ela, os dados cifrados "
+                "no PostgreSQL ficariam ilegíveis a cada novo deploy.")
+        base = _de_arquivo() if not (mestre_env and all(os.environ.get(v) for v in _VARIAVEIS.values())) else {"segredos": {}}
+        segredos = {k: os.environ.get(v) or base["segredos"].get(k) or _novos_segredos()[k] for k, v in _VARIAVEIS.items()}
+        dados = {"mestre": mestre_env or base["mestre"], "segredos": segredos}
         _cache[chave] = dados
         return dados
 
@@ -50,8 +67,12 @@ def obter_segredo(nome):
     return _carregar()["segredos"][nome]
 
 
+def _mestre_bytes(valor):
+    return bytes.fromhex(valor) if re.fullmatch(r"[0-9a-fA-F]{64}", valor) else hashlib.sha256(valor.encode()).digest()
+
+
 def _chaves():
-    mestre = bytes.fromhex(_carregar()["mestre"])
+    mestre = _mestre_bytes(_carregar()["mestre"])
     return (hmac.new(mestre, b"enc", hashlib.sha256).digest(),
             hmac.new(mestre, b"mac", hashlib.sha256).digest())
 

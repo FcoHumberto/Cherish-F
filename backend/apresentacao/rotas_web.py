@@ -1,6 +1,5 @@
 """Controladores das páginas web. Só falam com a camada de Negócio."""
-from flask import (Blueprint, current_app, flash, g, redirect, render_template, request, send_from_directory,
-                   session, url_for)
+from flask import Blueprint, current_app, flash, g, redirect, render_template, request, session, url_for
 
 from backend import config
 from backend.apresentacao import imagens
@@ -157,7 +156,12 @@ def placeholder(pid, n):
 
 @web.route("/midia/<nome>")
 def midia_(nome):
-    return send_from_directory(midia.pasta(), nome)
+    arq = midia.obter(nome)
+    if not arq:
+        return resposta_erro(404, "Imagem não encontrada.")
+    resp = current_app.response_class(arq[1], mimetype=arq[0])
+    resp.headers["Cache-Control"] = "public, max-age=86400, immutable"  # o nome do arquivo é aleatório e nunca muda
+    return resp
 
 
 web.add_url_rule("/midia/<nome>", endpoint="midia", view_func=midia_)
@@ -293,8 +297,9 @@ def reembolso(item_id):
 @exige_login
 def recebido(item_id):
     try:
-        pedidos.confirmar_recebimento(g.usuario["id"], item_id)
-        flash("Recebimento confirmado. O status muda para 'Entregue' quando o entregador também confirmar.", "sucesso")
+        status = pedidos.confirmar_recebimento(g.usuario["id"], item_id)
+        flash("Recebimento confirmado. O pedido foi marcado como 'Entregue'." if status == "Entregue" else
+              "Recebimento confirmado. O status muda para 'Entregue' quando o vendedor também confirmar.", "sucesso")
     except ErroNegocio as e:
         _flash_erro(e)
     return redirect(url_for("web.pedido", item_id=item_id))
@@ -418,6 +423,20 @@ def produto_editar(pid):
         return resposta_erro(403, "Você só pode alterar os seus próprios produtos.")
     return render_template("produto_editar.html", p=p, pedidos=produtos.pedidos_do_produto(g.usuario, pid), erros=erros,
                            categorias=config.CATEGORIAS, voltar=url_for("web.meus_produtos"))
+
+
+@web.route("/meus-produtos/entrega/<int:item_id>", methods=["POST"])
+@exige_vendedor
+def confirmar_entrega(item_id):
+    """Botão 'Confirmar entrega' do vendedor (RN05: o pedido só vira 'Entregue' com a confirmação dos dois lados)."""
+    try:
+        status = pedidos.confirmar_entrega_vendedor(g.usuario["id"], item_id)
+        flash("Entrega confirmada. O pedido foi marcado como 'Entregue'." if status == "Entregue" else
+              "Entrega confirmada. O status muda para 'Entregue' quando o comprador também confirmar o recebimento.", "sucesso")
+    except ErroNegocio as e:
+        _flash_erro(e)
+    pid = request.form.get("pid", "")
+    return redirect(url_for("web.produto_editar", pid=int(pid)) if pid.isdigit() else url_for("web.meus_produtos"))
 
 
 @web.route("/meus-produtos/reembolso/<int:item_id>", methods=["POST"])

@@ -1,9 +1,14 @@
-"""Armazenamento de imagens enviadas (foto de perfil e fotos de produtos)."""
+"""Armazenamento de imagens enviadas (foto de perfil e fotos de produtos).
+
+As imagens ficam na tabela `arquivos` do banco (o disco do Render é efêmero e seria apagado a cada deploy).
+"""
 import secrets
 
 from backend import config
+from backend.acesso_dados import banco
 
 _ASSINATURAS = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF8", "gif")]
+_MIME = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
 
 def _extensao(dados):
@@ -23,13 +28,16 @@ def salvar_imagem(dados):
     if not ext:
         return None
     nome = f"{secrets.token_hex(12)}.{ext}"
-    pasta = config.caminho("uploads")
-    pasta.mkdir(exist_ok=True)
-    (pasta / nome).write_bytes(dados)
+    banco.executar("INSERT INTO arquivos (nome, tipo_mime, dados) VALUES (?, ?, ?)", (nome, _MIME[ext], dados))
     return nome
 
 
-def pasta_uploads():
-    p = config.caminho("uploads")
-    p.mkdir(exist_ok=True)
-    return p
+def obter(nome):
+    """Devolve (tipo_mime, bytes) ou None. Lê também arquivos legados de dados/uploads."""
+    linha = banco.um("SELECT tipo_mime, dados FROM arquivos WHERE nome = ?", (nome,))
+    if linha:
+        return linha["tipo_mime"], bytes(linha["dados"])
+    legado = config.DADOS_DIR / "uploads" / nome
+    if "/" not in nome and "\\" not in nome and legado.is_file():
+        return _MIME.get(nome.rsplit(".", 1)[-1], "application/octet-stream"), legado.read_bytes()
+    return None

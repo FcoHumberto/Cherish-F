@@ -1,6 +1,7 @@
 """Carrinho, pedidos, rastreio e reembolso (CMP05)."""
-from datetime import datetime, timedelta
+from datetime import timedelta
 
+from backend import config
 from backend.acesso_dados import banco
 from backend.acesso_dados import repositorio_carrinho as carrinho_repo
 from backend.acesso_dados import repositorio_pedidos as repo
@@ -69,9 +70,9 @@ def registrar_pedido(conn, comprador_id, itens, endereco):
     """Cria o pedido e baixa o estoque na MESMA transação (7.7: compras simultâneas)."""
     pedido_id = repo.criar_pedido(conn, comprador_id, endereco)
     bairro, cidade, uf = enderecos.partes(endereco)
-    previsao = (datetime.now() + timedelta(days=5)).strftime("%d/%m/%Y %H:%M")
+    previsao = (config.agora() + timedelta(days=5)).strftime("%d/%m/%Y %H:%M")
     estado, cid, local = _ROTA_BASE[0]
-    for i in itens:
+    for i in sorted(itens, key=lambda x: x["produto_id"]):  # ordem fixa evita deadlock entre compras simultâneas
         if not produtos_repo.baixar_estoque(conn, i["produto_id"], i["quantidade"]):
             raise EstoqueInsuficiente(f"Estoque insuficiente para '{i['nome']}'.")
         repo.criar_item(conn, pedido_id, i["produto_id"], i["preco_unitario_centavos"], i["quantidade"],
@@ -99,18 +100,36 @@ def detalhes(uid, item_id):
 
 
 def _atualizar_status(item_id):
-    """RN05: 'Entregue' só após confirmação do entregador E do cliente."""
-    i = repo.obter_item(item_id)
-    if i["status"] == "Pendente" and i["entregador_confirmou"] and i["cliente_confirmou"]:
-        repo.atualizar_item(item_id, status="Entregue")
+    """RN05: 'Entregue' só após a confirmação do vendedor E do comprador."""
+    repo.marcar_entregue_se_confirmado(item_id)
 
 
 def confirmar_recebimento(uid, item_id):
+    """Botão do COMPRADOR: confirma que recebeu o produto."""
     i = detalhes(uid, item_id)
     if i["status"] != "Pendente":
         raise Conflito("Este pedido não está pendente.")
+    if i["cliente_confirmou"]:
+        raise Conflito("Você já confirmou o recebimento deste pedido.")
     repo.atualizar_item(item_id, cliente_confirmou=1)
     _atualizar_status(item_id)
+    return repo.obter_item(item_id)["status"]
+
+
+def confirmar_entrega_vendedor(vendedor_id, item_id):
+    """Botão do VENDEDOR: confirma que entregou o produto (mesma lógica do botão do comprador)."""
+    i = repo.obter_item(item_id)
+    if not i:
+        raise NaoEncontrado("Pedido não encontrado.")
+    if i["vendedor_id"] != vendedor_id:
+        raise SemPermissao("Este pedido não pertence à sua loja.")  # RN09
+    if i["status"] != "Pendente":
+        raise Conflito("Este pedido não está pendente.")
+    if i["vendedor_confirmou"]:
+        raise Conflito("Você já confirmou a entrega deste pedido.")
+    repo.atualizar_item(item_id, vendedor_confirmou=1)
+    _atualizar_status(item_id)
+    return repo.obter_item(item_id)["status"]
 
 
 # ---------- reembolso (RF25, RN02) ----------
@@ -157,9 +176,6 @@ def simular_logistica(uid, item_id, acao):
         if idx + 1 < len(rota):
             e, c, b = rota[idx + 1]
             repo.atualizar_item(item_id, estado=e, cidade=c, bairro=b)
-    elif acao == "entregador_confirma":
-        repo.atualizar_item(item_id, entregador_confirmou=1)
-        _atualizar_status(item_id)
     elif acao == "perdido":
         repo.atualizar_item(item_id, status="Perdido")
     else:

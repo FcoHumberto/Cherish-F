@@ -2,3 +2,5 @@ dados/*
 !dados/.gitkeep
 __pycache__/
 *.pyc
+.env
+.venv/

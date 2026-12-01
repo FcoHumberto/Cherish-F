@@ -2,51 +2,47 @@
 
 Responsabilidades do provedor de identidade: guardar credenciais (senha nunca fica na
 tabela Usuario), emitir/validar tokens e assinar tokens curtos (redefinição de senha, 2FA).
-O armazenamento é um SQLite separado para reforçar que é um sistema externo.
+As credenciais ficam na tabela `credenciais_auth0` (isolada da tabela de usuários), no mesmo PostgreSQL,
+para sobreviver a novos deploys. Num ambiente real, este adaptador chama o Auth0.
 """
 import hashlib
-import sqlite3
 import time
 
 import jwt
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from backend import config
+from backend.acesso_dados import banco
 from backend.integracoes import vault_adapter as vault
 
 EMISSOR = "auth0-simulado"
 
 
-def _con():
-    c = sqlite3.connect(str(config.caminho("auth0_simulado.db")), timeout=15)
-    c.execute("CREATE TABLE IF NOT EXISTS credenciais (usuario_id INTEGER PRIMARY KEY, senha_hash TEXT NOT NULL)")
-    return c
-
-
 def registrar_credencial(usuario_id, senha):
-    with _con() as c:
-        c.execute("INSERT OR REPLACE INTO credenciais VALUES (?, ?)", (usuario_id, generate_password_hash(senha)))
+    banco.executar("INSERT INTO credenciais_auth0 (usuario_id, senha_hash) VALUES (?, ?) "
+                   "ON CONFLICT (usuario_id) DO UPDATE SET senha_hash = excluded.senha_hash",
+                   (usuario_id, generate_password_hash(senha)))
 
 
 alterar_senha = registrar_credencial
 
 
+def _hash(usuario_id):
+    linha = banco.um("SELECT senha_hash FROM credenciais_auth0 WHERE usuario_id = ?", (usuario_id,))
+    return linha["senha_hash"] if linha else None
+
+
 def verificar_credencial(usuario_id, senha):
-    with _con() as c:
-        linha = c.execute("SELECT senha_hash FROM credenciais WHERE usuario_id=?", (usuario_id,)).fetchone()
-    return bool(linha) and check_password_hash(linha[0], senha)
+    h = _hash(usuario_id)
+    return bool(h) and check_password_hash(h, senha)
 
 
 def selo_credencial(usuario_id):
     """Muda sempre que a senha muda; invalida links antigos de redefinição."""
-    with _con() as c:
-        linha = c.execute("SELECT senha_hash FROM credenciais WHERE usuario_id=?", (usuario_id,)).fetchone()
-    return hashlib.sha256((linha[0] if linha else "").encode()).hexdigest()[:12]
+    return hashlib.sha256((_hash(usuario_id) or "").encode()).hexdigest()[:12]
 
 
 def remover_credencial(usuario_id):
-    with _con() as c:
-        c.execute("DELETE FROM credenciais WHERE usuario_id=?", (usuario_id,))
+    banco.executar("DELETE FROM credenciais_auth0 WHERE usuario_id = ?", (usuario_id,))
 
 
 def _codificar(payload, minutos):
@@ -81,3 +77,20 @@ def assinar(payload, finalidade, minutos):
 def verificar(token, finalidade):
     dados = _decodificar(token or "")
     return dados if dados and dados.get("fin") == finalidade else None
+
+
+def importar_legado():
+    """Traz as senhas do antigo `dados/auth0_simulado.db` (versão anterior, em SQLite) para a tabela do banco."""
+    import sqlite3
+    from backend import config
+    arq = config.DADOS_DIR / "auth0_simulado.db"
+    if not arq.is_file() or banco.um("SELECT 1 AS x FROM credenciais_auth0 LIMIT 1"):
+        return 0
+    with sqlite3.connect(str(arq)) as c:
+        try:
+            linhas = c.execute("SELECT usuario_id, senha_hash FROM credenciais").fetchall()
+        except sqlite3.Error:
+            return 0
+    for uid, h in linhas:
+        banco.executar("INSERT INTO credenciais_auth0 (usuario_id, senha_hash) VALUES (?, ?) ON CONFLICT (usuario_id) DO NOTHING", (uid, h))
+    return len(linhas)

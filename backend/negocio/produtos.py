@@ -2,7 +2,7 @@
 from decimal import Decimal, InvalidOperation
 
 from backend import config
-from backend.acesso_dados import armazenamento_arquivos
+from backend.acesso_dados import armazenamento_arquivos, banco
 from backend.acesso_dados import repositorio_avaliacoes as aval_repo
 from backend.acesso_dados import repositorio_pedidos as pedidos_repo
 from backend.acesso_dados import repositorio_produtos as repo
@@ -160,4 +160,7 @@ def avaliar(usuario, pid, nota, comentario):
     if aval_repo.existe(pid, usuario["id"]):
         raise Conflito("Você já avaliou este produto.")
     exibir = contas.obter_preferencias(usuario["id"])["exibir_nome_comentarios"]
-    aval_repo.criar(pid, usuario["id"], nota, (comentario or "").strip()[:600], exibir)
+    try:
+        aval_repo.criar(pid, usuario["id"], nota, (comentario or "").strip()[:600], exibir)
+    except banco.IntegridadeViolada:
+        raise Conflito("Você já avaliou este produto.")

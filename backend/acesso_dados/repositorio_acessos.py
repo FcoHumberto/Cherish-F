@@ -1,5 +1,5 @@
-from datetime import datetime
 
+from backend import config
 from backend.acesso_dados import banco
 from backend.acesso_dados.repositorio_produtos import _BASE, _h
 
@@ -7,7 +7,7 @@ from backend.acesso_dados.repositorio_produtos import _BASE, _h
 def registrar(uid, pid):
     banco.executar("INSERT INTO acessos_recentes (usuario_id,produto_id,data) VALUES (?,?,?) "
                    "ON CONFLICT(usuario_id,produto_id) DO UPDATE SET data=excluded.data",
-                   (uid, pid, datetime.now().isoformat(timespec="seconds")))
+                   (uid, pid, config.agora().isoformat(timespec="seconds")))
 
 
 def listar(uid, limite=30):

@@ -11,11 +11,15 @@ from backend import config
 log = logging.getLogger("cherish.eventos")
 
 
-def _executar(handler, payload):
+def _executar(handler, payload, encerrar_conexao=False):
     try:
         handler(payload)
     except Exception:  # uma função com defeito nunca derruba a compra
         log.exception("falha na função orientada a eventos %s", getattr(handler, "__name__", "?"))
+    finally:
+        if encerrar_conexao:  # a thread acaba aqui: devolve a conexão ao PostgreSQL
+            from backend.acesso_dados import banco
+            banco.fechar_conexoes()
 
 
 def publicar(evento, payload):
@@ -24,4 +28,4 @@ def publicar(evento, payload):
     if config.EVENTOS_SINCRONOS:
         _executar(handler, payload)
     else:
-        threading.Thread(target=_executar, args=(handler, payload), daemon=True).start()
+        threading.Thread(target=_executar, args=(handler, payload, True), daemon=True).start()

@@ -1,8 +1,9 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt gunicorn
+RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-ENV CHERISH_DEMO=0 CHERISH_DADOS=/data
+ENV CHERISH_DEMO=0 PORT=8000
 EXPOSE 8000
-CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:8000", "run:app"]
+# Defina DATABASE_URL e CHERISH_VAULT_MESTRE (e os demais segredos) ao executar o container.
+CMD ["sh", "-c", "gunicorn run:app --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:${PORT}"]

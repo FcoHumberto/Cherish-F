@@ -15,14 +15,16 @@
 | RF17–RF18.2, RF34 | `pedidos.py` (carrinho individual), `carrinho.html`, botão no `base.html` |
 | RF19–RF22 | `entrega.html`, `recibo.html`, `pagamento.html`, `pix.html`, `negocio/pagamentos.py` |
 | RF21.3 | `config.PIX_TEMPO_SEGUNDOS`, `pagamentos.expirar_*`, `functions_python/agendador.py`, `pix.js` |
-| RF23–RF25, RN02, RN04, RN05 | `negocio/pedidos.py`, `meus_pedidos.html`, `pedido_detalhes.html` |
+| RF23–RF25, RN02, RN04 | `negocio/pedidos.py`, `meus_pedidos.html`, `pedido_detalhes.html` |
+| RN05 (confirmação dos dois lados) | `pedidos.confirmar_recebimento` (comprador) e `pedidos.confirmar_entrega_vendedor` (vendedor), `repositorio_pedidos.marcar_entregue_se_confirmado`, `produto_editar.html`, `test_entrega_vendedor.py` |
 | RF27–RF32, RN07, RNF06 | `contas.py`, `negocio/acessibilidade.py`, `perfil.html`, `configuracoes.html`, `acessibilidade.html` |
 | RF33 | botão “Voltar” com destino fixo (árvore de páginas, sem laços) em `rotas_web.py` |
 | RF35–RF37 | `base.html`, `static/img`, `cherish.js` |
 | RNF03, RN06 | `integracoes/stripe_adapter.py` + teste CT12 (`test_negocio.py`) |
 | RNF04 | `integracoes/vault_adapter.py`, repositórios de usuários e preferências |
+| ADR-002 (PostgreSQL) | `acesso_dados/banco.py`, `migrations/`, `render.yaml`, `tests/test_banco.py` |
 | RNF07 | pastas por camada + `tests/test_arquitetura.py` |
 | RN08, RN09 | autorização por propriedade (`pedidos.detalhes`, `produtos._produto_do_vendedor`) |
 
 ## Mapeamento dos casos de teste (Apêndice B)
-CT01–CT14 → `backend/tests/test_negocio.py` e `test_web.py` (CT13/CT14 são testes de carga/disponibilidade e dependem de infraestrutura real).
+CT01–CT14 → `backend/tests/test_negocio.py`, `test_web.py`, `test_entrega_vendedor.py` e `test_banco.py` (CT13/CT14 são testes de carga/disponibilidade e dependem de infraestrutura real).

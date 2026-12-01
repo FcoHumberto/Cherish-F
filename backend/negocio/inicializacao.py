@@ -5,6 +5,8 @@ from backend.acesso_dados import banco
 
 def preparar():
     banco.migrar()
+    from backend.integracoes import auth0_adapter
+    auth0_adapter.importar_legado()  # só age em bancos SQLite antigos que ainda têm o arquivo legado
     if config.AGENDADOR_ATIVO:
         from functions_python import agendador
         agendador.iniciar()

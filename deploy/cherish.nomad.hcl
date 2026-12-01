@@ -7,7 +7,10 @@ job "cherish" {
     task "app" {
       driver = "docker"
       config { image = "cherish:1.0"  ports = ["http"] }
-      env { CHERISH_DEMO = "0" }
+      env {
+        CHERISH_DEMO = "0"
+        # DATABASE_URL e CHERISH_VAULT_MESTRE devem vir do Vault/variáveis do Nomad (template stanza)
+      }
       resources { cpu = 500  memory = 512 }
     }
   }

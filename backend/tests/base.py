@@ -19,13 +19,16 @@ class BaseTeste(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         config.definir_dados_dir(self.dir)
+        config.definir_database_url(os.environ.get("TEST_DATABASE_URL", ""))  # vazio = SQLite temporário
         inicializacao.preparar()
+        banco.limpar_dados()
         self.vendedor = contas.cadastrar("Loja Teste", "loja@t.com", "85988880001", "vendedor", "Senha1234")
         self.comprador = contas.cadastrar("Ana", "ana@t.com", "+55 (85) 98888-0002", "comum", "Senha1234")
         self.pid = self.novo_produto("Caneca", estoque=5)
 
     def tearDown(self):
         banco.fechar_conexoes()
+        config.definir_database_url("")
         shutil.rmtree(self.dir, ignore_errors=True)
 
     def novo_produto(self, nome, estoque=5, preco="40,00", promocao=0, categoria="Casa"):

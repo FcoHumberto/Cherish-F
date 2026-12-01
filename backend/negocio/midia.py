@@ -1,6 +1,6 @@
-"""Acesso à pasta de imagens enviadas (a Apresentação não toca o disco de dados diretamente)."""
+"""Acesso às imagens enviadas (a Apresentação não toca o banco diretamente)."""
 from backend.acesso_dados import armazenamento_arquivos
 
 
-def pasta():
-    return armazenamento_arquivos.pasta_uploads()
+def obter(nome):
+    return armazenamento_arquivos.obter(nome)

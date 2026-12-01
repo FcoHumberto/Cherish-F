@@ -20,6 +20,11 @@ _PRODUTOS = [
 
 
 def popular_se_vazio():
+    with banco.trava_global(banco.CHAVE_TRAVA_DEMO):  # vários workers (gunicorn) não semeiam ao mesmo tempo
+        return _popular()
+
+
+def _popular():
     if banco.um("SELECT COUNT(*) AS n FROM usuarios")["n"]:
         return False
     loja = contas.cadastrar("Casa Aconchego", "vendedor@cherish.demo", "+55 (85) 98888-0001", "vendedor", SENHA,

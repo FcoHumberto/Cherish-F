@@ -11,10 +11,9 @@ def _hidratar(l):
 
 
 def criar(nome, email, telefone, tipo, endereco):
-    cur = banco.executar(
+    return banco.inserir(
         "INSERT INTO usuarios (nome, email, telefone_cif, tipo, endereco_cif) VALUES (?,?,?,?,?)",
-        (nome, email, vault.cifrar(telefone), tipo, vault.cifrar(endereco or "")))
-    return cur.lastrowid
+        (nome, email.lower(), vault.cifrar(telefone), tipo, vault.cifrar(endereco or "")))
 
 
 def obter(uid):
@@ -22,7 +21,7 @@ def obter(uid):
 
 
 def obter_por_email(email):
-    return _hidratar(banco.um("SELECT * FROM usuarios WHERE email=?", (email,)))
+    return _hidratar(banco.um("SELECT * FROM usuarios WHERE lower(email)=?", (email.lower(),)))
 
 
 def atualizar(uid, **campos):

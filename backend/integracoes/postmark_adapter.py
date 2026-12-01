@@ -1,38 +1,30 @@
-"""Adaptador do Postmark (SIMULADO): grava os e-mails em um arquivo JSON Lines.
+"""Adaptador do Postmark (SIMULADO): grava os e-mails na tabela `emails_enviados`.
 
-Falhas aqui nunca devem bloquear operações críticas de compra (7.1).
+Falhas aqui nunca devem bloquear operações críticas de compra (7.1). Para enviar e-mails de verdade,
+troque o corpo de `enviar` por uma chamada à API do Postmark (o token já fica no Vault).
 """
-import json
 import logging
-import threading
-from datetime import datetime
 
-from backend import config
+from backend.acesso_dados import banco
 
-_trava = threading.Lock()
 log = logging.getLogger("cherish.postmark")
 
 
 def enviar(destinatario, assunto, corpo):
-    registro = {"data": datetime.now().isoformat(timespec="seconds"), "para": destinatario,
-                "assunto": assunto, "corpo": corpo}
     try:
-        with _trava, open(config.caminho("postmark_simulado.jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps(registro, ensure_ascii=False) + "\n")
-        log.info("e-mail simulado enviado: %s", assunto)  # sem dados pessoais no log
+        banco.executar("INSERT INTO emails_enviados (para, assunto, corpo) VALUES (?, ?, ?)",
+                       (destinatario, assunto, corpo))
+        log.info("e-mail simulado registrado: %s", assunto)  # sem dados pessoais no log
         return True
-    except OSError:
+    except Exception:
         log.exception("falha ao registrar e-mail simulado")
         return False
 
 
 def listar(destinatario=None, limite=50):
-    arq = config.caminho("postmark_simulado.jsonl")
-    if not arq.exists():
-        return []
-    with _trava:
-        linhas = arq.read_text(encoding="utf-8").splitlines()
-    itens = [json.loads(l) for l in linhas if l.strip()]
     if destinatario:
-        itens = [i for i in itens if i["para"].lower() == destinatario.lower()]
-    return list(reversed(itens))[:limite]
+        linhas = banco.todos("SELECT data, para, assunto, corpo FROM emails_enviados WHERE lower(para) = lower(?) "
+                             "ORDER BY id DESC LIMIT ?", (destinatario, limite))
+    else:
+        linhas = banco.todos("SELECT data, para, assunto, corpo FROM emails_enviados ORDER BY id DESC LIMIT ?", (limite,))
+    return linhas

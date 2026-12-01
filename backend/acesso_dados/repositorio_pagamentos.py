@@ -10,10 +10,10 @@ def _h(l):
 
 
 def criar(conn, usuario_id, forma, status, valor, referencia, itens, endereco, pix_codigo=None, expira_em=None):
-    return conn.execute(
+    return conn.inserir(
         "INSERT INTO pagamentos (usuario_id,forma,status,valor_centavos,referencia_stripe,itens_json,endereco_entrega,pix_codigo,expira_em) "
         "VALUES (?,?,?,?,?,?,?,?,?)",
-        (usuario_id, forma, status, valor, referencia, json.dumps(itens), endereco, pix_codigo, expira_em)).lastrowid
+        (usuario_id, forma, status, valor, referencia, json.dumps(itens), endereco, pix_codigo, expira_em))
 
 
 def obter(pid):
@@ -26,6 +26,11 @@ def obter_por_referencia(ref):
 
 def definir_status(conn, pid, status, pedido_id=None):
     conn.execute("UPDATE pagamentos SET status=?, pedido_id=COALESCE(?, pedido_id) WHERE id=?", (status, pedido_id, pid))
+
+
+def transicionar(conn, pid, de, para):
+    """Troca o status de forma atômica (só se ainda estiver em `de`). True se esta chamada venceu a corrida."""
+    return conn.execute("UPDATE pagamentos SET status=? WHERE id=? AND status=?", (para, pid, de)).rowcount == 1
 
 
 def pix_vencidos(agora):

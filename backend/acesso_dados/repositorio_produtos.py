@@ -15,10 +15,10 @@ def _h(l):
 
 
 def criar(vendedor_id, nome, descricao, categoria, preco, promocao, estoque, imagens):
-    return banco.executar(
+    return banco.inserir(
         "INSERT INTO produtos (vendedor_id,nome,descricao,categoria,preco_centavos,promocao_percentual,estoque,imagens_json) "
         "VALUES (?,?,?,?,?,?,?,?)",
-        (vendedor_id, nome, descricao, categoria, preco, promocao, estoque, json.dumps(imagens))).lastrowid
+        (vendedor_id, nome, descricao, categoria, preco, promocao, estoque, json.dumps(imagens)))
 
 
 def adicionar_comprovante(produto_id, tipo, referencia):
@@ -63,7 +63,7 @@ def contar_pendentes(produto_id):
 def baixar_estoque(conn, produto_id, quantidade):
     """Baixa atômica: só ocorre se houver estoque suficiente."""
     return conn.execute("UPDATE produtos SET estoque=estoque-? WHERE id=? AND estoque>=? AND status='ativo'",
-                        (quantidade, produto_id, quantidade)).rowcount == 1
+                        (quantidade, produto_id, quantidade)).rowcount == 1  # atômico também no PostgreSQL
 
 
 def similares(vendedores, categorias, excluir_ids, limite=12):
@@ -75,5 +75,6 @@ def similares(vendedores, categorias, excluir_ids, limite=12):
     marc = lambda xs: ",".join("?" * len(xs))
     sql = (_BASE + f"WHERE p.status='ativo' AND p.estoque>0 AND p.id NOT IN ({marc(ex)}) "
            f"AND (p.vendedor_id IN ({marc(vend)}) OR p.categoria IN ({marc(cats)})) "
-           f"ORDER BY (p.vendedor_id IN ({marc(vend)})) + (p.categoria IN ({marc(cats)})) DESC, p.id DESC LIMIT ?")
+           f"ORDER BY (CASE WHEN p.vendedor_id IN ({marc(vend)}) THEN 1 ELSE 0 END) "
+           f"+ (CASE WHEN p.categoria IN ({marc(cats)}) THEN 1 ELSE 0 END) DESC, p.id DESC LIMIT ?")
     return [_h(l) for l in banco.todos(sql, (*ex, *vend, *cats, *vend, *cats, limite))]

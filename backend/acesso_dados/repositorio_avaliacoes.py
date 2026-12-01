@@ -2,8 +2,8 @@ from backend.acesso_dados import banco
 
 
 def criar(produto_id, usuario_id, nota, comentario, exibir_nome):
-    return banco.executar("INSERT INTO avaliacoes (produto_id,usuario_id,nota,comentario,exibir_nome) VALUES (?,?,?,?,?)",
-                          (produto_id, usuario_id, nota, comentario, int(exibir_nome))).lastrowid
+    return banco.inserir("INSERT INTO avaliacoes (produto_id,usuario_id,nota,comentario,exibir_nome) VALUES (?,?,?,?,?)",
+                         (produto_id, usuario_id, nota, comentario, int(exibir_nome)))
 
 
 def listar(produto_id):

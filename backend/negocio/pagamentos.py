@@ -7,8 +7,6 @@ import json
 import re
 import secrets
 import time
-from datetime import datetime
-
 from backend import config
 from backend.acesso_dados import banco
 from backend.acesso_dados import repositorio_carrinho as carrinho_repo
@@ -25,7 +23,7 @@ def _validar_cartao(c):
     if not validacoes.luhn(c.get("numero")):
         erros["cartao_numero"] = "Número de cartão inválido."
     m = re.fullmatch(r"(\d{2})/(\d{2})", (c.get("validade") or "").strip())
-    agora = datetime.now()
+    agora = config.agora()
     if not m or not 1 <= int(m.group(1)) <= 12 or (2000 + int(m.group(2)), int(m.group(1))) < (agora.year, agora.month):
         erros["validade"] = "Validade inválida (MM/AA)."
     if not re.fullmatch(r"\d{3,4}", (c.get("cvv") or "").strip()):
@@ -82,12 +80,10 @@ def iniciar(usuario, forma, endereco, cpf, cartao=None):
 
 def _devolver_ao_carrinho(pag, novo_status):
     with banco.transacao() as c:
-        atual = c.execute("SELECT status FROM pagamentos WHERE id=?", (pag["id"],)).fetchone()
-        if atual["status"] != "pendente":
+        if not repo.transicionar(c, pag["id"], "pendente", novo_status):  # atômico: só um processo vence
             return False
-        repo.definir_status(c, pag["id"], novo_status)
         for i in pag["itens"]:
-            existe = c.execute("SELECT 1 FROM produtos WHERE id=? AND status='ativo'", (i["produto_id"],)).fetchone()
+            existe = c.um("SELECT 1 AS x FROM produtos WHERE id=? AND status='ativo'", (i["produto_id"],))
             if existe:
                 carrinho_repo.definir(pag["usuario_id"], i["produto_id"], i["quantidade"])
     return True
@@ -96,8 +92,7 @@ def _devolver_ao_carrinho(pag, novo_status):
 def _aprovar(pag):
     try:
         with banco.transacao() as c:
-            atual = c.execute("SELECT status FROM pagamentos WHERE id=?", (pag["id"],)).fetchone()
-            if atual["status"] != "pendente":  # idempotência
+            if not repo.transicionar(c, pag["id"], "pendente", "aprovado"):  # idempotência (webhook duplicado/concorrente)
                 return None
             pedido_id = pedidos.registrar_pedido(c, pag["usuario_id"], pag["itens"], pag["endereco_entrega"])
             repo.definir_status(c, pag["id"], "aprovado", pedido_id)

@@ -200,16 +200,11 @@ class TestCompra(BaseTeste):
         self.comprar(1)
         pedidos.adicionar_ao_carrinho(self.comprador, self.pid, 1)
         pagamentos.iniciar(self.comprador, "pix", ENDERECO, CPF)
-        tabelas = [r["name"] for r in banco.todos("SELECT name FROM sqlite_master WHERE type='table'")]
-        for t in tabelas:
+        for t in banco.listar_tabelas():
             for linha in banco.todos(f"SELECT * FROM {t}"):
                 texto = str(linha)
                 for proibido in ("529.982.247-25", "52998224725", "4242424242424242", "4242 4242 4242 4242"):
                     self.assertNotIn(proibido, texto, f"{proibido} encontrado em {t}")
-        import pathlib
-        from backend import config
-        for arq in pathlib.Path(config.DADOS_DIR).glob("*.jsonl"):
-            self.assertNotIn("4242", arq.read_text())
 
     def test_ct09_reembolso_unico(self):  # CT09 / RF25 / RN02
         self.comprar(1)
@@ -232,7 +227,7 @@ class TestCompra(BaseTeste):
         i = self.item_do_pedido()
         pedidos.confirmar_recebimento(self.comprador["id"], i["id"])
         self.assertEqual(self.item_do_pedido()["status"], "Pendente")
-        pedidos.simular_logistica(self.comprador["id"], i["id"], "entregador_confirma")
+        pedidos.confirmar_entrega_vendedor(self.vendedor["id"], i["id"])
         self.assertEqual(self.item_do_pedido()["status"], "Entregue")
 
     def test_avaliacao_so_apos_entrega_e_respeita_privacidade(self):  # RF29
@@ -241,7 +236,7 @@ class TestCompra(BaseTeste):
         with self.assertRaises(SemPermissao):
             produtos.avaliar(self.comprador, self.pid, 5, "ótimo")
         pedidos.confirmar_recebimento(self.comprador["id"], i["id"])
-        pedidos.simular_logistica(self.comprador["id"], i["id"], "entregador_confirma")
+        pedidos.confirmar_entrega_vendedor(self.vendedor["id"], i["id"])
         contas.salvar_configuracoes(self.comprador["id"], False, False, True)
         produtos.avaliar(self.comprador, self.pid, 5, "ótimo")
         self.assertEqual(produtos.detalhe(self.pid)["avaliacoes"][0]["autor_exibido"], "Usuário anônimo")
